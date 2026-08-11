@@ -23,15 +23,12 @@ public class ChatServer
         NickNames = new Hashtable(100);
         NickNameByConnect = new Hashtable(100);
         var chatServer = new TcpListener(IPAddress.Loopback, port);
+        chatServer.Start();
 
         while (true)
         {
-            chatServer.Start();
-            if (!chatServer.Pending())
-            {
-                continue;
-            }
-
+            // AcceptTcpClient blocks until a client arrives, so the loop costs nothing while
+            // nobody connects.
             var chatConnection = chatServer.AcceptTcpClient();
             Console.WriteLine("You are now connected.");
             _ = new DoCommunicate(chatConnection);

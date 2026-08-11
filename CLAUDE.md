@@ -35,7 +35,6 @@ Layout inside `src/ChatClient`:
 - `UiThreadInvokeClass.cs`: the two extension methods `UiThread` (fire and forget via
   `BeginInvoke`) and `UiThreadInvoke` (blocking via `Invoke`) used to touch controls from that
   thread.
-- `ChatClient.Designer.cs`: a leftover WinForms designer file. See the known quirks.
 - `GlobalUsings.cs`: all usings of the project.
 
 Repository root: `README.md` (the only user documentation), `Changelog.md`, `License.txt` (MIT),
@@ -70,7 +69,7 @@ dotnet build src/ChatServer.sln
 
 ## Code conventions
 
-Follow the surrounding code, it is consistent in every file except the designer file:
+Follow the surrounding code, it is consistent in every file:
 
 - File header comment block with `<copyright file="..." company="Hämmer Electronics">` and a
   `<summary>`, then the file-scoped namespace.
@@ -102,10 +101,14 @@ Do not silently "clean up" these, they are existing behaviour:
   two text boxes are reached by index: `Controls[0]` is the output box (docked fill),
   `Controls[1]` is the input box (docked bottom). Adding a control shifts those indices and breaks
   both `Main` and `Run`.
-- **`ChatClient.Designer.cs` is dead weight.** `ChatClient` does not derive from `Form`, so nothing
-  ever calls its `Dispose`, `components` is never assigned and `InitializeComponent` is commented
-  out. The file also keeps the old block-scoped namespace. It is the only file in the repository
-  that does not follow the conventions above.
+- **The window is shown before the reader thread starts.** `Main` calls `client.Show()` and only
+  then starts the thread that runs `Run`, so the control handles exist when the first line arrives.
+  Without a handle `InvokeRequired` is false and `UiThreadInvoke` would append on the reader thread.
+  `Application.Run` at the end of `Main` pumps the message loop and returns when the window is
+  closed.
+- **The reader thread reads, the UI thread only appends.** `Run` calls `ReadLine` on its own thread
+  and hands only the `AppendText` to `UiThreadInvoke`. Moving the read into that lambda blocks the
+  UI thread until the next message arrives, which locks the window up completely.
 - **Port 4296 and loopback only.** The server binds `IPAddress.Loopback`, the client connects to
   `127.0.0.1`, the port is a literal in both programs. There is no configuration file and no
   command line, so chatting between machines needs a code change.
@@ -123,9 +126,11 @@ Do not silently "clean up" these, they are existing behaviour:
 - **A new `StreamWriter` per message.** Every send wraps the network stream in a fresh
   `StreamWriter`, writes, flushes and abandons it. Disposing it would close the underlying stream
   and end the connection, so it is left to the garbage collector on purpose.
-- **Dead clients are detected while sending.** There is no keep alive. A client that has gone away
-  is noticed by the exception in the send loop, and only there is it removed from both `Hashtable`s
-  and announced as having left the room.
+- **Dead clients are detected while sending, and one message late.** There is no keep alive. A
+  client that has gone away is noticed by the exception in the send loop, and only there is it
+  removed from both `Hashtable`s and announced as having left the room. The first write after the
+  client vanished still succeeds, because the socket is only half closed at that point, so the
+  announcement usually reaches the room one message after the client actually left.
 - **`SendMsgToAll` and `SendSystemMessage` are near duplicates.** Same loop, slightly different
   cleanup: `SendMsgToAll` announces the client that just failed, `SendSystemMessage` only removes
   it, which is what keeps the announcement from recursing.
