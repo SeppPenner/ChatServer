@@ -47,7 +47,7 @@ Repository root: `README.md` (the only user documentation), `Changelog.md`, `Lic
 dotnet build src/ChatServer.sln
 ```
 
-- Single target framework in both projects, `net9.0` for the server and `net9.0-windows` for the
+- Single target framework in both projects, `net10.0` for the server and `net10.0-windows` for the
   client, no multi-targeting.
 - All build properties live directly in the two `.csproj` files and are duplicated there. There is
   **no** `Directory.Build.props` in this repository.
