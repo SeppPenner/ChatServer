@@ -109,8 +109,9 @@ Follow the surrounding code, it is consistent in every file:
   which global usings cannot satisfy, that is what the pragma is for. Do not add other pragmas. The
   comment text in that block is German because Visual Studio generated it, leave it alone.
 - Fields, properties, methods and events are always accessed with `this.` qualification
-  (`dotnet_style_qualification_for_*` at severity `warning`), which in these two projects only ever
-  applies to `DoCommunicate`, everything else is static.
+  (`dotnet_style_qualification_for_*` at severity `warning`). In the two applications that only ever
+  applies to `DoCommunicate`, everything else there is static, in the test project it applies
+  throughout.
 - `src/.editorconfig` also enforces braces everywhere, no multiple blank lines, four spaces, CRLF,
   UTF-8, file scoped namespaces, `System` usings sorted first and `IDE0005` as warning. Analyzer
   warnings are fixed, not silenced.
