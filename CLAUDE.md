@@ -8,12 +8,14 @@ interfaces, no dependency injection and no configuration. The repository is a co
 **not** published as a NuGet package and it has no installer: no `GeneratePackageOnBuild`, no push
 script, no setup folder.
 
-One solution `src/ChatServer.sln` with exactly two projects:
+One solution `src/ChatServer.sln` with exactly three projects:
 
 - `src/ChatServer/ChatServer.csproj`, `OutputType` `Exe`, `StartupObject` `ChatServer.ChatServer`,
   the server.
 - `src/ChatClient/ChatClient.csproj`, `OutputType` `WinExe`, `UseWindowsForms`,
   `RuntimeIdentifiers` `win-x64`, the client.
+- `src/ChatServer.Tests/ChatServer.Tests.csproj`, MSTest, added in version 1.0.8.0. It references
+  both other projects, so it is `net10.0-windows` with `UseWindowsForms`.
 
 Layout inside `src/ChatServer`:
 
@@ -37,6 +39,20 @@ Layout inside `src/ChatClient`:
   thread.
 - `GlobalUsings.cs`: all usings of the project.
 
+Layout inside `src/ChatServer.Tests`:
+
+- `ChatServerTests.cs`: the two sending methods. Delivery to every client, the dropped whitespace
+  message, and what happens to a client that cannot be written to any more.
+- `DoCommunicateTests.cs`: the handshake, the nick name that is already taken, the empty answer and
+  a line that travels from one client into the room.
+- `UiThreadInvokeClassTests.cs`: both extension methods, once against a control that belongs to
+  another thread and once against a control without a window handle. Every test of this class runs
+  a real window with a message loop on an STA thread of its own.
+- `TestConnection.cs`: a pair of TCP clients connected over the loopback interface. `Registered` is
+  the side that is handed to the server, the other side is what the test reads and writes. Reading
+  works with a timeout, because a test must also be able to prove that nothing arrived.
+- `GlobalUsings.cs`: all usings of the test project.
+
 Repository root: `README.md` (the only user documentation), `Changelog.md`, `License.txt` (MIT),
 `.gitattributes` and `.gitignore`. The `.editorconfig` sits in `src`, not in the root. There is no
 `Updating.md`, no `HowToUse.md` and no screenshots.
@@ -47,11 +63,15 @@ Repository root: `README.md` (the only user documentation), `Changelog.md`, `Lic
 dotnet build src/ChatServer.sln
 ```
 
-- Single target framework in both projects, `net10.0` for the server and `net10.0-windows` for the
-  client, no multi-targeting.
-- All build properties live directly in the two `.csproj` files and are duplicated there. There is
+```powershell
+dotnet test src/ChatServer.sln
+```
+
+- Single target framework in every project, `net10.0` for the server and `net10.0-windows` for the
+  client and the tests, no multi-targeting.
+- All build properties live directly in the three `.csproj` files and are duplicated there. There is
   **no** `Directory.Build.props` in this repository.
-- `TreatWarningsAsErrors` is enabled in both projects, so every warning breaks the build, NuGet
+- `TreatWarningsAsErrors` is enabled in every project, so every warning breaks the build, NuGet
   warnings (`NU****`) from restore included. A clean build reports zero warnings, keep it that way.
 - `NU1803` (HTTP source usage during restore) is the one warning suppressed via `NoWarn`. Fix
   warnings instead of extending that list. `NuGetAudit` and `NuGetAuditMode=all` are on, so a
@@ -61,10 +81,18 @@ dotnet build src/ChatServer.sln
 - Restore needs nuget.org. If a private feed is configured globally on the machine and answers 404
   for public packages, restore fails with `NU1301`. Then build with an explicit source:
   `dotnet build src/ChatServer.sln --source https://api.nuget.org/v3/index.json`.
-- There is no test project, so a behaviour change is verified by running both programs: start the
-  server, it prints nothing until a client arrives, then `You are now connected.` per connection.
-  The client asks nothing, the server sends `Welcome to PCChat!` and the question for the nick name
-  into the upper text box.
+- Tests are MSTest, in the single test project `src/ChatServer.Tests`, which follows the same
+  package set as the sibling repositories: `Microsoft.NET.Test.Sdk`, `MSTest.TestAdapter`,
+  `MSTest.TestFramework`, `coverlet.collector` and `GitVersion.MsBuild`. `dotnet test` runs 14
+  tests. They need no network beyond the loopback interface and no fixture outside the repository,
+  but they do open real sockets on a free port and they do open real windows, so a test run needs a
+  desktop session.
+- The two `Hashtable`s of the server are static, so every test class empties them in its
+  `[TestInitialize]`. Do not let the tests run in parallel, the room is shared state.
+- Beyond the tests, a behaviour change is verified by running both programs: start the server, it
+  prints nothing until a client arrives, then `You are now connected.` per connection. The client
+  shows `Welcome to PCChat!` and the question for the nick name in the upper text box, a nick name
+  is sent by typing it into the lower box and pressing Enter.
 - The server binds the loopback address, so both programs always run on the same machine.
 
 ## Code conventions
