@@ -15,7 +15,7 @@ One solution `src/ChatServer.sln` with exactly three projects:
 - `src/ChatClient/ChatClient.csproj`, `OutputType` `WinExe`, `UseWindowsForms`,
   `RuntimeIdentifiers` `win-x64`, the client.
 - `src/ChatServer.Tests/ChatServer.Tests.csproj`, MSTest, added in version 1.0.8.0. It references
-  both other projects, so it is `net10.0-windows` with `UseWindowsForms`.
+  both other projects, so it is `net11.0-windows` with `UseWindowsForms`.
 
 Layout inside `src/ChatServer`:
 
@@ -67,7 +67,7 @@ dotnet build src/ChatServer.sln
 dotnet test src/ChatServer.sln
 ```
 
-- Single target framework in every project, `net10.0` for the server and `net10.0-windows` for the
+- Single target framework in every project, `net11.0` for the server and `net11.0-windows` for the
   client and the tests, no multi-targeting.
 - All build properties live directly in the three `.csproj` files and are duplicated there. There is
   **no** `Directory.Build.props` in this repository.
